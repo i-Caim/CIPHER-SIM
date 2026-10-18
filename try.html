@@ -189,7 +189,7 @@ html.gated, html.gated body { overflow: hidden; }
     <div class="group"><span class="gl">Classic</span><button class="chip" data-c="caesar">Caesar</button><button class="chip" data-c="dtrans">Double transposition</button><button class="chip" data-c="otp">One-time pad</button></div>
     <div class="group"><span class="gl">Stream</span><button class="chip" data-c="a51">A5/1</button><button class="chip" data-c="rc4">RC4</button></div>
     <div class="group"><span class="gl">Block</span><button class="chip" data-c="feistel">Feistel</button><button class="chip" data-c="tea">TEA</button><span class="later">DES and AES use the notes' examples only.</span></div>
-    <div class="group"><span class="gl">Public key</span><button class="chip" data-c="knapsack">Knapsack</button><button class="chip" data-c="rsa">RSA</button><button class="chip" data-c="dh">Diffie-Hellman</button></div>
+    <div class="group"><span class="gl">Public key</span><button class="chip" data-c="knapsack">Knapsack</button><button class="chip" data-c="rsa">RSA</button><button class="chip" data-c="dh">Diffie-Hellman</button><button class="chip" data-c="sig">Digital signature</button></div>
   </div>
 
   <div class="bench">
@@ -388,7 +388,33 @@ html.gated, html.gated body { overflow: hidden; }
         let a = P(d.v0), b = P(d.v1), s = 0, r1 = null;
         for (let i = 0; i < 32; i++) { s = ad(s, 0x9E3779B9); a = ad(a, F(b, s, k[0], k[1])); b = ad(b, F(a, s, k[2], k[3])); if (!i) r1 = [a, b]; }
         return [["after round 1", `${H(r1[0])} ${H(r1[1])}`, ""], ["ciphertext (32 rounds)", `${H(a)} ${H(b)}`, "y"]]; } }
+    ,
+    sig: { title: "Digital signature", page: "signature.html", sub: "Hash the message, then sign the hash with RSA. N must be bigger than FFFF (65535) so every hash fits.",
+      fields: [
+        { id: "msg", label: "Message (Alice signs this)", hint: "1 to 12 letters, digits, spaces or symbols (plain keyboard characters).", def: "SEND 100", len: 12 },
+        { id: "fake", label: "Trudy's version (tamper test)", hint: "Must be different from the message.", def: "SEND 900", len: 12 },
+        { id: "p", label: "p (prime)", hint: "A prime from 257 to 997.", def: "263", type: "number" },
+        { id: "q", label: "q (prime)", hint: "A different prime from 257 to 997.", def: "257", type: "number" },
+        { id: "e", label: "e (public exponent)", hint: "From 3 to 99, with no common factor with φ.", def: "17", type: "number" }],
+      check(v) { const e = {}, msg = v.msg, fake = v.fake, p = +v.p, q = +v.q, ex = +v.e, ok = x => /^[\x20-\x7E]{1,12}$/.test(x);
+        if (!ok(msg)) e.msg = "Use 1 to 12 plain keyboard characters.";
+        if (!ok(fake)) e.fake = "Use 1 to 12 plain keyboard characters.";
+        else if (!e.msg && fake === msg) e.fake = "Change at least one character, or there is nothing to catch.";
+        else if (!e.msg && sigHash(fake) === sigHash(msg)) e.fake = "Rare luck: both give the same 16-bit hash (a collision). Change one more character.";
+        if (!isPrime(p) || p < 257 || p > 997) e.p = "p must be a prime from 257 to 997.";
+        if (!isPrime(q) || q < 257 || q > 997) e.q = "q must be a prime from 257 to 997.";
+        else if (!e.p && p === q) e.q = "Pick a different prime from p.";
+        if (!e.p && !e.q) { const phi = (p - 1) * (q - 1);
+          if (!isInt(ex) || ex < 3 || ex > 99) e.e = "e must be from 3 to 99.";
+          else if (gcd(ex, phi) !== 1) e.e = `${ex} and φ = ${phi} share the factor ${gcd(ex, phi)}, so there is no d.`; }
+        return { e, data: { msg, fake, p, q, e: ex } }; },
+      preview(d) { const N = d.p * d.q, phi = (d.p - 1) * (d.q - 1), dd = inv(d.e, phi), h = sigHash(d.msg), hf = sigHash(d.fake), S = powm(h, dd, N), X = x => x.toString(16).toUpperCase().padStart(4, "0");
+        return [["hash H", `${X(h)} = ${h}`, ""], ["N · d", `${N} · ${dd}`, ""], ["signature S", `${S}`, "y"], ["Bob checks S^e", `${powm(S, d.e, N)} ✓ valid`, "g"], ["Trudy's hash", `${X(hf)} = ${hf} ✗ invalid`, ""]]; } }
   };
+  function sigHash(s) { const r = h => ((h << 5) | (h >>> 11)) & 0xFFFF; let h = 0x6A09;
+    for (const ch of s) h = ((r(h) ^ ch.charCodeAt(0)) + 0x9E37) & 0xFFFF;
+    for (let k = 0; k < 3; k++) { const x = r(h); h = ((x ^ (x >>> 7)) + 0x9E37) & 0xFFFF; }
+    return h; }
 
   const store = {
     get(id) { try { return JSON.parse(localStorage.getItem("cipherSim.form." + id)); } catch (e) { return null; } },
