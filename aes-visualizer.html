@@ -424,7 +424,7 @@ html.gated, html.gated body { overflow: hidden; }
       <dl>
         <dt>ByteSub</dt><dd>Replaces each byte with a different byte via a fixed S-box lookup table (nonlinear).</dd>
         <dt>ShiftRow</dt><dd>Shifts each row left by a fixed amount, moving bytes between columns (linear).</dd>
-        <dt>MixColumn</dt><dd>Mixes the 4 bytes within each column using a fixed matrix multiplication. Your notes and slide 40 say nonlinear; slide 46 says linear, and linear is correct.</dd>
+        <dt>MixColumn</dt><dd>Mixes the 4 bytes within each column using a fixed matrix multiplication (linear).</dd>
         <dt>AddRoundKey</dt><dd>XORs the entire 4×4 grid with that round's subkey (linear).</dd>
         <dt>non-linear</dt><dd>The output doesn't follow a simple, traceable rule from the input.</dd>
       </dl>
@@ -607,7 +607,7 @@ window.CIPHER_CODE = {"title": "AES, one round", "code": "// Cipher Sim \u2014 \
   for (let r = 0; r < 4; r++) {
     const s = colIn(0), terms = M[r].map((m, j) => ({ m, s: s[j], v: mul(s[j], m) }));
     TABLES.mix.rows.push([`S'${r} (col 0)`, terms.map(t => t.m === 1 ? `S${terms.indexOf(t)}` : `${h(t.m)}×S${terms.indexOf(t)}`).join(" ⊕ ") + ` = ${terms.map(t => h(t.v)).join(" ⊕ ")}`, h(MC[r][0])]);
-    push({ phase: "mix", loop: [r + 1, 7], newLoop: true, sound: "loop", tRow: TABLES.mix.rows.length - 1,
+    push({ phase: "mix", loop: [1, 4], newLoop: true, sound: "loop", tRow: TABLES.mix.rows.length - 1,
       state: { g: mixG({ c: 0, r }), filled: 4, hlCol: 0, hlCell: [r, 0], fresh: "cell" },
       matrixRow: r,
       side: { kind: "mixterm", r, terms, out: MC[r][0] },
@@ -618,7 +618,7 @@ window.CIPHER_CODE = {"title": "AES, one round", "code": "// Cipher Sim \u2014 \
   for (let c = 1; c < 4; c++) {
     const s = colIn(c);
     TABLES.mix.rows.push([`column ${c}`, `(${s.map(h).join(", ")}) × matrix`, [0,1,2,3].map(r => h(MC[r][c])).join(", ")]);
-    push({ phase: "mix", loop: [c + 4, 7], newLoop: true, sound: "loop", tRow: TABLES.mix.rows.length - 1,
+    push({ phase: "mix", loop: [c + 1, 4], newLoop: true, sound: "loop", tRow: TABLES.mix.rows.length - 1,
       state: { g: mixG({ c, r: 3 }), filled: 4, hlCol: c, fresh: "col" },
       matrixRow: -1,
       side: { kind: "mixcol", c, s, out: [0,1,2,3].map(r => MC[r][c]) },
@@ -629,15 +629,15 @@ window.CIPHER_CODE = {"title": "AES, one round", "code": "// Cipher Sim \u2014 \
   for (let c = 0; c < 4; c++) {
     const a = [0,1,2,3].map(r => MC[r][c]), k = [0,1,2,3].map(r => KG[r][c]), x = [0,1,2,3].map(r => AR[r][c]);
     TABLES.ark.rows.push([`column ${c}`, a.map(h).join(" "), k.map(h).join(" "), x.map(h).join(" ")]);
-    const g = MC.map((row, r) => row.map((v, cc) => cc <= c ? AR[r][cc] : v));
+    const g = MC.map((row, r) => row.map((v, cc) => cc < c ? AR[r][cc] : v));
     push({ phase: "ark", loop: [c + 1, 4], newLoop: true, sound: "enc", tRow: c,
-      state: { g, filled: 4, hlCol: c, fresh: "col" }, keyCol: c,
+      state: { g, filled: 4, hlCol: c, fresh: "colin" }, keyCol: c,
       side: { kind: "ark", a, k, x },
       calc: `<span class="lbl">column ${c}: state ⊕ subkey</span>${a.map((v, i) => `${h(v)} ⊕ ${V("vj", h(k[i]))} = ${V("vi", h(x[i]))}`).join("<br>")}`,
       cap: `<p>XOR each byte of the State with the byte in the <em>exact same position</em> of the subkey grid.</p>${c === 3 ? `<p class="tip">The result is the State going into the next round. In the final round it's the ciphertext.</p>` : ""}` });
   }
   push({ phase: "ark", loop: null, sound: "enc", tRow: 3, state: { g: AR, filled: 4, fresh: "all" },
-    side: { kind: "text", html: `<p class="big">Round output</p><p class="sideNote">${AR.map(r => r.map(h).join(" ")).join("<br>")}</p><p class="sideNote">Repeat all four transformations for <b>10 rounds</b> (128-bit key).</p>` },
+    side: { kind: "text", html: `<p class="big">Round output</p><p class="sideNote">${AR.map(r => r.map(h).join(" ")).join("<br>")}</p><p class="sideNote">Repeat all four transformations for <b>10 rounds</b> (128-bit key). The last round skips MixColumn.</p>` },
     calc: `<span class="lbl">State after one round (read down the columns)</span>${[0,1,2,3].map(c => [0,1,2,3].map(r => h(AR[r][c])).join(" ")).join(" ")}`,
     cap: `<p>One full round done: ByteSub → ShiftRow → MixColumn → AddRoundKey. This State goes into the next round.</p>` });
 
@@ -655,6 +655,7 @@ window.CIPHER_CODE = {"title": "AES, one round", "code": "// Cipher Sim \u2014 \
       if (!empty) {
         if (st.fresh === "all") cls = "tgt";
         else if (st.fresh === "col" && c === st.hlCol) cls = "tgt";
+        else if (st.fresh === "colin" && c === st.hlCol) cls = "kcol";
         else if (st.fresh === "row" && r === st.hlRow) cls = "tgt";
         else if (st.fresh === "cell" && st.hlCell[0] === r && st.hlCell[1] === c) cls = "tgt";
         else if (st.fresh === "cell" && c === st.hlCol) cls = "row";
@@ -703,7 +704,7 @@ window.CIPHER_CODE = {"title": "AES, one round", "code": "// Cipher Sim \u2014 \
   }
   function viewHTML(s) {
     if (s.phase === "mix") return mixGridsHTML(s);
-    let v = `<div class="visRow">${stateHTML(s)}`;
+    let v = `<div class="visRow">${stateHTML(s, s.phase === "ark" && s.keyCol !== undefined ? "State · green column = going in, columns to its left are done" : undefined)}`;
     if (s.phase === "ark" && s.keyCol !== undefined) v += keyHTML(s.keyCol);
     v += `</div>`;
     if (s.phase === "sub") v += sboxHTML(s.sbox);
@@ -724,8 +725,8 @@ window.CIPHER_CODE = {"title": "AES, one round", "code": "// Cipher Sim \u2014 \
       let body = "";
       if (k < 4) {
         const t = d.terms[k], ov = t.s & 0x80;
-        if (t.m === 1) body = `<p class="tabHead">01 × S${k} = S${k}</p>${bitRow("S" + k, t.s, "tgt")}<p class="sideNote">01× leaves the byte <b>unchanged</b>, so it just drops away.</p>`;
-        else body = `<p class="tabHead">${h(t.m)} × S${k} · S${k} = ${h(t.s)}</p>${bitRow("S" + k, t.s)}${bitRow("shift ←", (t.s << 1) & 0xFF)}${ov ? bitRow("⊕ 1B", 0x1B, "src") : ""}${bitRow("= 02×", xt(t.s), t.m === 2 ? "tgt" : "row")}${t.m === 3 ? bitRow("⊕ S" + k, t.s, "src") + bitRow("= 03×", t.v, "tgt") : ""}<p class="sideNote">${ov ? "The leftmost bit was <b>1</b>, so it overflowed: XOR with 1B." : "The leftmost bit was <b>0</b>: no overflow, nothing to fix."}${t.m === 3 ? " Then XOR with the original S to turn 02× into 03×." : ""}</p>`;
+        if (t.m === 1) body = `<p class="tabHead">01 × S${k} = 01 × ${h(t.s)} = ${h(t.v)}</p>${bitRow("S" + k, t.s, "tgt")}<p class="sideNote">01× leaves the byte <b>unchanged</b>, so it just drops away.</p>`;
+        else body = `<p class="tabHead">${h(t.m)} × S${k} = ${h(t.m)} × ${h(t.s)} = ${h(t.v)}</p>${bitRow("S" + k, t.s)}${bitRow("shift ←", (t.s << 1) & 0xFF)}${ov ? bitRow("⊕ 1B", 0x1B, "src") : ""}${bitRow("= 02×", xt(t.s), t.m === 2 ? "tgt" : "row")}${t.m === 3 ? bitRow("⊕ S" + k, t.s, "src") + bitRow("= 03×", t.v, "tgt") : ""}<p class="sideNote">${ov ? "The leftmost bit was <b>1</b>, so it overflowed: XOR with 1B." : "The leftmost bit was <b>0</b>: no overflow, nothing to fix."}${t.m === 3 ? " Then XOR with the original S to turn 02× into 03×." : ""}</p>`;
       } else {
         body = `<p class="tabHead">XOR the four terms → S'${d.r}</p>${d.terms.map((t, j) => bitRow(tabs[j].label, t.v)).join("")}<div class="rule"></div>${bitRow("S'" + d.r, d.out, "tgt")}<p class="sideNote">Count the 1s in each column: <b>odd → 1</b>, <b>even → 0</b>.</p>`;
       }
@@ -741,7 +742,7 @@ window.CIPHER_CODE = {"title": "AES, one round", "code": "// Cipher Sim \u2014 \
       <p class="sideNote">Same four formulas as column 0, using matrix rows 0–3. Step back to column 0 to see the bits of each multiply.</p>`;
     if (d.kind === "ark") {
       const k = Math.min(sideTab, 3);
-      return `<p class="dHead">same position in both grids: <b>State</b> (after MixColumn) ⊕ <b>subkey</b></p>
+      return `<p class="dHead">same position in both grids: <b>State going in</b> (after MixColumn) ⊕ <b>subkey</b></p>
         <div class="drows">${d.a.map((x, i) => `<button class="drow ${i === k ? "on" : ""}" data-tab="${i}" aria-pressed="${i === k}"><span class="dm st">${h(x)}<small>state · row ${i}</small></span><span class="dx">⊕</span><span class="di">${h(d.k[i])}<small>subkey · row ${i}</small></span><span class="dx">=</span><span class="dt fin">${h(d.x[i])}</span></button>`).join("")}</div>
         <p class="dHint">Click a line to see its bits.</p>
         <div class="tabBody"><p class="tabHead">row ${k} · ${h(d.a[k])} ⊕ ${h(d.k[k])} = ${h(d.x[k])}</p>${bitRow("state", d.a[k], "", d.k[k])}${bitRow("subkey", d.k[k], "", d.a[k])}<div class="rule"></div>${bitRow("=", d.x[k], "tgt")}
@@ -860,11 +861,10 @@ window.CIPHER_CODE = {"title": "AES, one round", "code": "// Cipher Sim \u2014 \
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !body.hidden) { body.hidden = true; b.setAttribute("aria-expanded", "false"); b.focus(); } }); }
 
   const flat = g => g.map(r => r.map(h).join(" ")).join(" / ");
-  window.__aes = { BS: flat(BS), SH: flat(SH), MC: flat(MC), AR: flat(AR), steps: steps.length };
-  go(steps.findIndex(s => s.phase === "mix"), false);
+  go(0, false);
 })();
 </script>
-<footer class="siteFoot"><p>Footer text to be decided.</p><p class="copy">© 2026 Layan AL-ajmi. All rights reserved.</p></footer>
+<footer class="siteFoot"><p>For Those Who Come After.</p><p class="copy">© 2026 Layan AL-ajmi. All rights reserved.</p></footer>
 <script src="config.js"></script>
 <script>/* Cipher Sim — designed and built by Layan AL-ajmi. © 2026 Layan AL-ajmi. All rights reserved. */
 /* Cipher Sim — © 2026 Layan AL-ajmi. All rights reserved. */
