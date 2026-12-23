@@ -783,11 +783,10 @@ window.CIPHER_CODE = {"title": "DES, one round", "code": "// Cipher Sim \u2014 \
     b.onclick = () => { const open = body.hidden; body.hidden = !open; b.setAttribute("aria-expanded", open); };
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !body.hidden) { body.hidden = true; b.setAttribute("aria-expanded", "false"); b.focus(); } }); }
 
-  window.__des = { LK, RK, K1, ER, X, SO, F, steps: steps.length };
-  go(steps.findIndex(s => s.phase === "sbox" && s.loop && s.loop[0] === 2), false);
+  go(0, false);
 })();
 </script>
-<footer class="siteFoot"><p>Footer text to be decided.</p><p class="copy">© 2026 Layan AL-ajmi. All rights reserved.</p></footer>
+<footer class="siteFoot"><p>For Those Who Come After.</p><p class="copy">© 2026 Layan AL-ajmi. All rights reserved.</p></footer>
 <script src="config.js"></script>
 <script>/* Cipher Sim — designed and built by Layan AL-ajmi. © 2026 Layan AL-ajmi. All rights reserved. */
 /* Cipher Sim — © 2026 Layan AL-ajmi. All rights reserved. */
