@@ -590,7 +590,7 @@ window.CIPHER_CODE = {"title": "Knapsack", "code": "// Cipher Sim \u2014 \u00a9 
   const CUSTOM = (() => { if (location.hash !== "#custom") return null; try { return JSON.parse(localStorage.getItem("cipherSim.custom.knapsack")); } catch (e) { return null; } })();
   const EX = CUSTOM || DEF;
   const SIK = EX.sik.map(Number), M = +EX.m, N = +EX.n, BITS = String(EX.bits).split("").map(Number), L = SIK.length;
-  const inv = (a, n) => { let [r0, r1, s0, s1] = [n, a % n, 0, 1]; while (r1) { const q = Math.floor(r0 / r1); [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return ((s0 % n) + n) % n; };
+  const gcd = (a, b) => b ? gcd(b, a % b) : a; const inv = (a, n) => { let [r0, r1, s0, s1] = [n, a % n, 0, 1]; while (r1) { const q = Math.floor(r0 / r1); [r0, r1] = [r1, r0 - q * r1]; [s0, s1] = [s1, s0 - q * s1]; } return ((s0 % n) + n) % n; };
   const MI = inv(M, N);
   const GK = SIK.map(w => (w * M) % N);
   const SUM = SIK.reduce((a, b) => a + b, 0);
@@ -672,7 +672,7 @@ window.CIPHER_CODE = {"title": "Knapsack", "code": "// Cipher Sim \u2014 \u00a9 
     note: { title: "Superincreasing", body: `<p>Each weight must be <b>bigger than the sum of all the weights before it</b>, not just bigger than the one before.</p>` } });
   push({ phase: "keys", sub: "mn",
     vis: wrow("SIK (private)", SIK, () => "src") + `<div class="blk"><span class="bl"><b>pick</b></span><div class="pickRow"><div class="pick"><small>sum of SIK</small><b>${SUM}</b></div><div class="pick on"><small>n (modulus)</small><b>${N}</b></div><div class="pick on"><small>m (multiplier)</small><b>${M}</b></div></div></div>`,
-    side: `<p class="sideHead">the two rules</p><p class="big">n > sum: ${N} > ${SUM} ✓<br>m and n share no factor ✓</p><p class="sideNote">n bigger than the whole SIK sum means the sum never wraps around. m and n relatively prime means m can be undone.</p>`,
+    side: `<p class="sideHead">the two rules</p><p class="big">n > sum: ${N} > ${SUM} ${N > SUM ? "✓" : V("bad", "✗")}<br>m and n share no factor ${gcd(M, N) === 1 ? "✓" : V("bad", "✗ (they share " + gcd(M, N) + ")")}</p><p class="sideNote">n bigger than the whole SIK sum means the sum never wraps around. m and n relatively prime means m can be undone.</p>`,
     calc: `<span class="lbl">step 2</span>sum = ${SIK.join(" + ")} = ${SUM}<br>n = ${V("vi", N)} , m = ${V("vi", M)}`,
     cap: `<p>Pick the modulus <em>n</em> and the multiplier <em>m</em>. Both stay <strong>secret</strong>.</p>`,
     note: { variant: "soft", tag: "Note", title: "S is not n", body: `<p><b>n</b> is the modulus (${N}), it never changes. <b>S</b> is the target sum of a puzzle. Different things.</p>` } });
@@ -682,13 +682,13 @@ window.CIPHER_CODE = {"title": "Knapsack", "code": "// Cipher Sim \u2014 \u00a9 
     push({ phase: "keys", sub: "gk", loop: [i + 1, L], newLoop: true, sound: "loop", tRow: i,
       vis: wrow("SIK (private)", SIK, j => j === i ? "src" : "") + wrow("GK (public)", GK, j => j < i ? "row" : j === i ? "tgt" : "empty"),
       side: `<p class="sideHead">${w} × ${M} = ${x}, how many ${N}s fit?</p><p class="big">${c.html}</p>`,
-      calc: `<span class="lbl">position ${ord(i)}</span>GK = ${w} × ${M} mod ${N} = ${x} mod ${N} = ${V("vi", c.r)}`,
+      calc: `<span class="lbl">step 3 · position ${ord(i)}</span>GK = ${w} × ${M} mod ${N} = ${x} mod ${N} = ${V("vi", c.r)}`,
       cap: i === 0 ? `<p>Scramble every SIK weight: multiply by <em>m</em>, then keep only the remainder after removing copies of <em>n</em>.</p>` : i === L - 1 ? `<p>Public key GK = <strong>(${GK.join(", ")})</strong>. It no longer looks superincreasing.</p>` : `<p>The copies are always copies of <em>n = ${N}</em>, never of the number you are working on.</p>`,
       note: i === 0 ? { variant: "soft", tag: "Note", title: "mod n", body: `<p>Divide by n and keep only the <b>remainder</b>. The remainder must be between 0 and ${N - 1}.</p>` } : null });
   });
   push({ phase: "keys", sub: "inv", tRow: L - 1,
     vis: `<div class="blk"><span class="bl"><b>m⁻¹ undoes m</b></span><div class="hops"><div class="c w src">${SIK[0]}</div><span class="hopArrow">× ${M} mod ${N} →</span><div class="c w row">${GK[0]}</div><span class="hopArrow">× ${MI} mod ${N} →</span><div class="c w tgt">${SIK[0]}</div></div></div>`,
-    side: `<p class="sideHead">check m × m⁻¹ mod n = 1</p><p class="big">${M} × ${MI} = ${M * MI}<br>${M * MI} − ${Math.floor(M * MI / N) * N} = ${V("vi", 1)} ✓</p>`,
+    side: `<p class="sideHead">check m × m⁻¹ mod n = 1</p><p class="big">${M} × ${MI} = ${M * MI}<br>${M * MI} − ${Math.floor(M * MI / N) * N} = ${V((M * MI) % N === 1 ? "vi" : "bad", (M * MI) % N)} ${(M * MI) % N === 1 ? "✓" : "✗ (m has no inverse mod n)"}</p>`,
     calc: `<span class="lbl">step 4 · m⁻¹</span>m⁻¹ = ${V("vi", MI)} because ${M} × ${MI} mod ${N} = 1<br>${SIK[0]} × ${M} = ${SIK[0] * M} → ${GK[0]} , then ${GK[0]} × ${MI} = ${GK[0] * MI} → ${(GK[0] * MI) % N}`,
     cap: `<p>Multiplying by ${M} scrambles a number. Multiplying by <em>m⁻¹ = ${MI}</em> unscrambles it, because ${M} × ${MI} is 1 more than a multiple of ${N}.</p>`,
     note: { title: "m⁻¹ is not a fraction", body: `<p>It is <b>not 1/${M}</b>. It is a whole number with m × m⁻¹ mod n = 1. Multiplying by 1 changes nothing, so it cancels the m.</p>` } });
@@ -735,7 +735,7 @@ window.CIPHER_CODE = {"title": "Knapsack", "code": "// Cipher Sim \u2014 \u00a9 
       vis: wrow("SIK (private)", SIK, j => j === i ? (fits ? "tgt" : "dimc") : j > i && sol[j] ? "row" : j > i ? "dimc" : "") +
         brow("bits", sol, j => j === i ? (fits ? "tgt" : "src") : j > i ? "" : "empty") +
         bag(S, SIK.map((x, j) => ({ v: x, on: sol[j] && j >= i })).filter(p => p.on).reverse(), "the knapsack"),
-      side: `<p class="sideHead">weight ${w}, ${before} left</p><p class="big">${fits ? `${w} fits → bit 1<br>${before} − ${w} = ${V("vi", lft)}` : `${w} > ${before} → bit 0<br>still ${before} left`}</p>${done ? `<p class="sideNote">reached <b>exactly 0</b> ✓</p>` : ""}`,
+      side: `<p class="sideHead">weight ${w}, ${before} left</p><p class="big">${fits ? `${w} fits → bit 1<br>${before} − ${w} = ${V("vi", lft)}` : `${w} > ${before} → bit 0<br>still ${before} left`}</p>${done ? (lft === 0 ? `<p class="sideNote">reached <b>exactly 0</b> ✓</p>` : `<p class="sideNote">ended at <b>${lft}</b>, not 0 ✗</p>`) : ""}`,
       calc: `<span class="lbl">weight ${w}</span>${fits ? `fits → 1 , ${before} − ${w} = ${V("vi", lft)}` : `doesn't fit → 0 , ${before} left`}`,
       cap: n === 0 ? `<p>Solve the SIK for S = ${S}, <em>largest to smallest</em>. Fits → bit 1 and subtract. Doesn't fit → bit 0.</p>` : done ? `<p>Read the bits in the original order (smallest weight first): <strong>${sol.join("")}</strong>. ${sol.join("") === BITS.join("") ? "Same as the plaintext ✓" : ""}</p>` : `<p>${fits ? "It fits, so it <em>must</em> be taken: everything smaller adds up to less than it." : "Too big for what is left, skip it."}</p>`,
       note: n === 0 ? { title: "You must reach exactly 0", body: `<p>On a SIK, if a weight fits you <b>must</b> take it. If you do not end at 0, something went wrong.</p>` } : done ? { variant: "soft", tag: "Note", title: "Why it is insecure", body: `<p>Broken in 1983 with an Apple II using <b>lattice reduction</b>. The GK is a SIK in disguise, and that hidden structure is what the attack finds.</p>` } : null });
@@ -746,7 +746,7 @@ window.CIPHER_CODE = {"title": "Knapsack", "code": "// Cipher Sim \u2014 \u00a9 
     custom: CUSTOM ? `<b>Your example</b><span>SIK (${SIK.join(", ")}) · m ${M} · n ${N} · bits ${BITS.join("")}</span><a href="try.html#knapsack">Edit</a><a href="knapsack.html">Back to the notes example</a>` : null };
 })();
 
-// Shared step engine for the Chapter 2 pages. Each page defines window.CFG = { PHASES, TABLES, steps, start }.
+// Shared step engine for the step-through pages. Each page defines window.CFG = { PHASES, TABLES, steps, start }.
 (() => {
   const { PHASES, TABLES, steps } = window.CFG;
   const $ = id => document.getElementById(id);
