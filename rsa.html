@@ -618,13 +618,13 @@ window.CIPHER_CODE = {"title": "RSA", "code": "// Cipher Sim \u2014 \u00a9 2026 
   push({ phase: "keys", sub: "n",
     vis: cards("two primes (secret)", [card("p", P, "on"), card("q", Q, "on")]) + cards("modulus (public)", [card("N = p × q", N, "on")]),
     side: `<p class="sideHead">just multiply</p><p class="big">N = ${P} × ${Q} = ${V("vi", N)}</p><p class="sideNote">N is the number we mod by when we <b>encrypt and decrypt</b>.</p>`,
-    calc: `<span class="lbl">step 2</span>N = p × q = ${P} × ${Q} = ${V("vi", N)}`,
+    calc: `<span class="lbl">step 1</span>N = p × q = ${P} × ${Q} = ${V("vi", N)}`,
     cap: `<p>RSA's trapdoor is <em>factoring</em>: multiplying two primes is easy, but splitting N back into p and q is very hard when they are big.</p>`,
     note: { variant: "soft", tag: "Note", title: "A public key system", body: `<p>Encrypt with the <b>public key</b>, decrypt with the <b>private key</b>. RSA is the gold standard in public key crypto.</p>` } });
   push({ phase: "keys", sub: "phi",
     vis: cards("take 1 off each prime first", [card("p − 1", P - 1, "on"), card("q − 1", Q - 1, "on")]) + cards("helper (secret)", [card("φ = (p−1)(q−1)", PHI, "on"), card("N (different!)", N)]),
     side: `<p class="sideHead">take 1 off FIRST, then multiply</p><p class="big">φ = (${P} − 1)(${Q} − 1)<br>= ${P - 1} × ${Q - 1} = ${V("vi", PHI)}</p><p class="sideNote">φ is only used to check e and find d. It is never used to encrypt or decrypt.</p>`,
-    calc: `<span class="lbl">step 3</span>φ = (p−1)(q−1) = ${P - 1} × ${Q - 1} = ${V("vi", PHI)}`,
+    calc: `<span class="lbl">step 2</span>φ = (p−1)(q−1) = ${P - 1} × ${Q - 1} = ${V("vi", PHI)}`,
     cap: `<p>φ is a helper number. It stays <strong>secret</strong>, because anyone with φ can find d.</p>`,
     note: { title: "N and φ are different numbers", body: `<p><b>N = p × q = ${N}</b> is the one you mod by.<br><b>φ = (p−1)(q−1) = ${PHI}</b> is only for finding d.</p>` } });
   const divs = []; for (let k = 2; k <= PHI; k++) if (PHI % k === 0) divs.push(k);
@@ -632,7 +632,7 @@ window.CIPHER_CODE = {"title": "RSA", "code": "// Cipher Sim \u2014 \u00a9 2026 
   push({ phase: "keys", sub: "e",
     vis: cards(`numbers that divide φ = ${PHI}`, divs.map(k => card("", k, shared.includes(k) ? "bad" : ""))) + cards("encryption exponent (public)", [card("e", E, "on")]),
     side: `<p class="sideHead">e must share no factor with φ</p><p class="big">${shared.length ? `${E} and ${PHI} share ${shared.join(", ")} ✗` : `${E} does not divide ${PHI} ✓`}</p><p class="sideNote">If e is a prime, just check that e does not divide φ.</p>`,
-    calc: `<span class="lbl">step 4</span>e = ${V("vi", E)} , shares only 1 with φ = ${PHI}`,
+    calc: `<span class="lbl">step 3</span>${shared.length ? `e = ${V("bad", E)} , shares ${shared.join(", ")} with φ = ${PHI} ✗ (no d exists)` : `e = ${V("vi", E)} , shares only 1 with φ = ${PHI}`}`,
     cap: `<p>Pick <em>e</em>. If e shared a factor with φ there would be no d at all.</p>` });
   // find d: way 1 for small d, way 2 (the list) otherwise
   const way1 = D <= 10;
@@ -644,7 +644,7 @@ window.CIPHER_CODE = {"title": "RSA", "code": "// Cipher Sim \u2014 \u00a9 2026 
       push({ phase: "keys", sub: "d", loop: [d, D], newLoop: true, sound: "loop", tRow: d - 1,
         vis: `<div class="blk"><span class="bl"><b>try d = ${d}</b></span><div class="hops"><div class="c w src">${E}</div><span class="hopArrow">× ${d} =</span><div class="c w row">${x}</div><span class="hopArrow">mod ${PHI} →</span><div class="c w ${hit ? "tgt" : "dimc"}">${r}</div></div></div>`,
         side: `<p class="sideHead">is the remainder 1?</p><p class="big">${E} × ${d} = ${x}<br>${k ? `${x} − ${k * PHI} = ${r}` : `${x} is under ${PHI}, keep ${x}`}<br>${hit ? V("vi", "1 → stop, d = " + d) : "not 1 → try the next d"}</p>`,
-        calc: `<span class="lbl">way 1 · try d = 1, 2, 3 …</span>${E} × ${d} mod ${PHI} = ${hit ? V("vi", r) : r}`,
+        calc: `<span class="lbl">step 4 · way 1 · try d = 1, 2, 3 …</span>${E} × ${d} mod ${PHI} = ${hit ? V("vi", r) : r}`,
         cap: hit ? `<p><strong>d = ${D}</strong>. d is the number I <em>multiplied by</em>, not ${x} and not the remainder.</p>` : `<p>Multiply e by the next d and check the remainder.</p>`,
         note: hit ? { title: "d is the number I multiplied by", body: `<p>Not the product (${x}) and not the remainder (1). The remainder is always 1, it is only the test.</p><p>Check: d = ${D} is under φ = ${PHI} ✓</p>` } : null });
     }
@@ -656,7 +656,7 @@ window.CIPHER_CODE = {"title": "RSA", "code": "// Cipher Sim \u2014 \u00a9 2026 
       push({ phase: "keys", sub: "d", loop: [k + 1, (E * D - 1) / PHI + 1], newLoop: true, sound: "loop", tRow: k,
         vis: `<div class="blk"><span class="bl"><b>the list 1, 1+φ, 1+2φ …</b></span><div class="hops">${Array.from({ length: k + 1 }, (_, j) => `<div class="c w ${j === k ? (ok ? "tgt" : "src") : "dimc"}">${1 + j * PHI}</div>`).join("")}</div></div>`,
         side: `<p class="sideHead">does ${v} divide by ${E}?</p><p class="big">${ok ? `${v} ÷ ${E} = ${V("vi", v / E)}` : `no → next: ${v} + ${PHI} = ${v + PHI}`}</p>`,
-        calc: `<span class="lbl">way 2 · the list</span>${v} ${ok ? `÷ ${E} = ${V("vi", D)}` : "doesn't divide"}`,
+        calc: `<span class="lbl">step 4 · way 2 · the list</span>${v} ${ok ? `÷ ${E} = ${V("vi", D)}` : "doesn't divide"}`,
         cap: ok ? `<p><strong>d = ${D}</strong>. Check: ${E} × ${D} = ${E * D} = ${(E * D - 1) / PHI} × ${PHI} + 1 ✓</p>` : `<p>Find the first number in the list that divides by e.</p>`,
         note: ok ? { title: "d is the number I multiplied by", body: `<p>Not ${v}. Divide it by e to get d = ${D}. Check that d is under φ = ${PHI} ✓</p>` } : null });
       if (ok) break;
@@ -665,7 +665,7 @@ window.CIPHER_CODE = {"title": "RSA", "code": "// Cipher Sim \u2014 \u00a9 2026 
   push({ phase: "keys", sub: "pub", tRow: TABLES.keys.rows.length - 1,
     vis: cards("public key", [card("N", N, "on"), card("e", E, "on")]) + cards("private key (secret)", [card("d", D, "on"), card("p, q, φ", `${P}, ${Q}, ${PHI}`)]),
     side: `<p class="sideHead">who keeps what</p><p class="big">public = (${N}, ${E})<br>private = ${V("vi", D)}</p><p class="sideNote">Encrypting needs both the power e AND the mod N, so the public key is two numbers.</p>`,
-    calc: `<span class="lbl">step 6</span>public key = (N, e) = (${N}, ${E}) · private key = d = ${V("vi", D)}`,
+    calc: `<span class="lbl">step 5</span>public key = (N, e) = (${N}, ${E}) · private key = d = ${V("vi", D)}`,
     cap: `<p>Trudy knows N and e. To find d she needs φ, and to get φ she needs p and q, which means <em>factoring N</em>.</p>` });
 
   // ---- repeated squaring, shared by encrypt and decrypt ----
@@ -720,7 +720,7 @@ window.CIPHER_CODE = {"title": "RSA", "code": "// Cipher Sim \u2014 \u00a9 2026 
     custom: CUSTOM ? `<b>Your example</b><span>p ${P} · q ${Q} · e ${E} · M ${MSG}</span><a href="try.html#rsa">Edit</a><a href="rsa.html">Back to the notes example</a>` : null };
 })();
 
-// Shared step engine for the Chapter 2 pages. Each page defines window.CFG = { PHASES, TABLES, steps, start }.
+// Shared step engine for the step-through pages. Each page defines window.CFG = { PHASES, TABLES, steps, start }.
 (() => {
   const { PHASES, TABLES, steps } = window.CFG;
   const $ = id => document.getElementById(id);
