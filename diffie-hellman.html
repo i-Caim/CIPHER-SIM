@@ -664,7 +664,7 @@ window.CIPHER_CODE = {"title": "Diffie-Hellman", "code": "// Cipher Sim \u2014 \
   push({ phase: "setup", sub: "pg",
     vis: channel({ alice: [card("p (prime)", P, "on"), card("g (generator)", G, "on")], mid: [card("p", P), card("g", G)], bob: [card("p (prime)", P, "on"), card("g (generator)", G, "on")] }),
     side: `<p class="sideHead">public, agreed in the open</p><p class="big">p = ${V("vi", P)}<br>g = ${V("vi", G)}</p><p class="sideNote">Trudy can see everything on the channel. The goal is still to end with a secret only Alice and Bob know.</p>`,
-    calc: `<span class="lbl">step 1</span>p = ${P} , g = ${G} (both public)`,
+    calc: `<span class="lbl">step 1 · agree on p, g</span>p = ${P} , g = ${G} (both public)`,
     cap: `<p>Diffie-Hellman is a <em>key exchange</em>: it gives Alice and Bob the <strong>same secret number</strong> over an open channel. That number is then used as a symmetric key.</p>`,
     note: { variant: "soft", tag: "Note", title: "Not for encrypting, not for signing", body: `<p>DH only <b>makes a key</b>. The hard problem behind it is the <b>discrete log</b>: given g, p and g^k mod p, finding k is hard.</p>` } });
   const genRows = powers.map((v, k) => {
@@ -678,13 +678,13 @@ window.CIPHER_CODE = {"title": "Diffie-Hellman", "code": "// Cipher Sim \u2014 \
     vis: `<div class="blk"><span class="bl"><b>each power = the last answer × ${G}, then mod ${P}</b></span><div class="genWrap">${gtab(genRows.slice(0, half))}${gtab(genRows.slice(half))}</div></div>
       <div class="blk"><span class="bl"><b>answers found</b> · 1 to ${P - 1}</span><div class="wrow" style="--n:11">${Array.from({ length: P - 1 }, (_, i) => `<div class="c w ${powers.includes(i + 1) ? "tgt" : "empty"}">${i + 1}</div>`).join("")}</div></div>`,
     side: `<p class="sideHead">is g = ${G} a generator?</p><p class="big">${isGen ? `every number 1 to ${P - 1}<br>shows up once ✓` : `some answers repeat ✗`}</p><p class="sideNote">A generator's powers must reach <b>every</b> value from 1 to p − 1.</p><p class="sideNote">Small example: p = 7, g = 2 gives 2, 4, 1, 2, 4, 1 (repeats, <b>not</b> a generator). g = 3 gives 3, 2, 6, 4, 5, 1 (<b>is</b> one).</p>`,
-    calc: `<span class="lbl">generator check</span>${G}^1 … ${G}^${P - 1} mod ${P} = every number 1 … ${P - 1} ${isGen ? "✓" : "✗"}`,
+    calc: `<span class="lbl">generator check</span>${G}^1 … ${G}^${P - 1} mod ${P} ${isGen ? `= every number 1 … ${P - 1} ✓` : "repeats before reaching every number ✗"}`,
     cap: `<p>This is only a check that g is allowed. In questions g is always given, so you won't need to do this yourself.</p>`,
     note: { title: "g can't be any number under p", body: `<p>g must be a <b>generator</b>: its powers must reach <b>every</b> value from 1 to p−1.</p>` } });
   push({ phase: "setup", sub: "secret",
     vis: channel({ alice: [card("secret a", A_, "on")], mid: [card("p", P), card("g", G), card("a, b", "never sent")], bob: [card("secret b", B_, "on")] }),
     side: `<p class="sideHead">each picks a secret exponent</p><p class="big">Alice: a = ${V("vi", A_)}<br>Bob: b = ${V("vi", B_)}</p><p class="sideNote">a and b never leave Alice and Bob.</p>`,
-    calc: `<span class="lbl">step 2</span>a = ${A_} (Alice only) , b = ${B_} (Bob only)`,
+    calc: `<span class="lbl">step 1 · private secrets</span>a = ${A_} (Alice only) , b = ${B_} (Bob only)`,
     cap: `<p>a and b are <strong>private</strong>, one each.</p>` });
 
   // ---- 2 / 3. A and B ----
@@ -692,13 +692,13 @@ window.CIPHER_CODE = {"title": "Diffie-Hellman", "code": "// Cipher Sim \u2014 \
   push({ phase: "A", sub: "send", tRow: TABLES.A.rows.length - 1, sound: "loop",
     vis: channel({ alice: [card("A = g^a mod p", A, "on")], mid: [card("p", P), card("g", G), card("A", A, "on")], bob: [card("receives A", A)] }),
     side: `<p class="sideHead">Alice sends A</p><p class="big">A = ${V("vi", A)} → Bob</p><p class="sideNote">A is public. Trudy sees it too.</p>`,
-    calc: `<span class="lbl">step 3</span>Alice sends A = ${V("vi", A)}`,
+    calc: `<span class="lbl">step 2 · Alice sends A</span>Alice sends A = ${V("vi", A)}`,
     cap: `<p>A goes over the open channel.</p>` });
   powSteps("B", G, B_, "Bob", `B = ${G}^${B_} mod ${P}`, "enc");
   push({ phase: "B", sub: "send", tRow: TABLES.B.rows.length - 1, sound: "loop",
     vis: channel({ alice: [card("receives B", B)], mid: [card("p", P), card("g", G), card("A", A), card("B", B, "on")], bob: [card("B = g^b mod p", B, "on")] }),
     side: `<p class="sideHead">Bob sends B</p><p class="big">B = ${V("vi", B)} → Alice</p><p class="sideNote">Trudy now has p, g, A and B, but not a or b.</p>`,
-    calc: `<span class="lbl">step 4</span>Bob sends B = ${V("vi", B)}`,
+    calc: `<span class="lbl">step 3 · Bob sends B</span>Bob sends B = ${V("vi", B)}`,
     cap: `<p>Trudy sees <em>${P}, ${G}, ${A}, ${B}</em>. A × B = g^(a+b), which is <strong>not</strong> g^(ab), so that doesn't help her.</p>`,
     note: { variant: "soft", tag: "Note", title: "Why Trudy can't get K", body: `<p>To get K she needs a or b. Finding them from A or B is the <b>discrete log problem</b>, which is hard.</p>` } });
 
@@ -709,7 +709,7 @@ window.CIPHER_CODE = {"title": "Diffie-Hellman", "code": "// Cipher Sim \u2014 \
   push({ phase: "Kb", sub: "match", tRow: TABLES.Kb.rows.length - 1, sound: "enc",
     vis: channel({ alice: [card("K = B^a mod p", K, "on")], mid: [card("p", P), card("g", G), card("A", A), card("B", B), card("K", "never sent")], bob: [card("K = A^b mod p", kb, "on")] }),
     side: `<p class="sideHead">they match</p><p class="big">Alice: (g^b)^a = g^(ab)<br>Bob: (g^a)^b = g^(ab)<br>K = ${V("vi", K)} ${K === kb ? "✓" : "✗"}</p><p class="sideNote">The exponents multiply, and the order does not matter.</p>`,
-    calc: `<span class="lbl">shared key</span>K = g^(ab) mod p = ${V("vi", K)} · Trudy only saw ${P}, ${G}, ${A}, ${B}`,
+    calc: `<span class="lbl">steps 4 and 5 · shared key</span>K = g^(ab) mod p = ${V("vi", K)} · Trudy only saw ${P}, ${G}, ${A}, ${B}`,
     cap: `<p>Both have <strong>K = ${K}</strong>. Use it as the symmetric key. If the two keys don't match, there is a mistake in one of the powers.</p>`,
     note: { title: "K is private too", body: `<p>p, g, A, B are public. <b>a, b and K</b> are private.</p>` } });
 
@@ -739,7 +739,7 @@ window.CIPHER_CODE = {"title": "Diffie-Hellman", "code": "// Cipher Sim \u2014 \
     custom: CUSTOM ? `<b>Your example</b><span>p ${P} · g ${G} · a ${A_} · b ${B_} · t ${T_}</span><a href="try.html#dh">Edit</a><a href="diffie-hellman.html">Back to the notes example</a>` : null };
 })();
 
-// Shared step engine for the Chapter 2 pages. Each page defines window.CFG = { PHASES, TABLES, steps, start }.
+// Shared step engine for the step-through pages. Each page defines window.CFG = { PHASES, TABLES, steps, start }.
 (() => {
   const { PHASES, TABLES, steps } = window.CFG;
   const $ = id => document.getElementById(id);
