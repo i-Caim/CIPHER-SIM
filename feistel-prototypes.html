@@ -799,13 +799,12 @@ window.CIPHER_CODE = {"title": "Feistel", "code": "// Cipher Sim \u2014 \u00a9 2
     b.onclick = () => { const open = body.hidden; body.hidden = !open; b.setAttribute("aria-expanded", open); };
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !body.hidden) { body.hidden = true; b.setAttribute("aria-expanded", "false"); b.focus(); } }); }
 
-  window.__feistel = { CT, steps: steps.length, rec: decRows.map(r => r.Li) };
   $("given").innerHTML = `<span>plaintext = <b>${PT.slice(0, HALF)} ${PT.slice(HALF)}</b> · ${PT.length}-bit block, ${N} loop${N === 1 ? "" : "s"}</span><span>${Object.entries(K).map(([i, k]) => `K${i} = <b>${k}</b>`).join(" · ")}</span><span>F(R, K) = <b>R ⊕ K</b> (given in the example)</span>`;
   if (CUSTOM) { const bar = document.createElement("div"); bar.className = "customBar"; bar.innerHTML = `<b>Your example</b><span>plaintext ${PT} · ${N} subkey${N === 1 ? "" : "s"}</span><a href="try.html#feistel">Edit</a><a href="feistel-prototypes.html">Back to the notes example</a>`; document.querySelector(".wrap header").before(bar); }
-  go(CUSTOM ? 0 : steps.findIndex(s => s.phase === "enc" && s.sub === "ro" && s.loop === 1), false);
+  go(0, false);
 })();
 </script>
-<footer class="siteFoot"><p>Footer text to be decided.</p><p class="copy">© 2026 Layan AL-ajmi. All rights reserved.</p></footer>
+<footer class="siteFoot"><p>For Those Who Come After.</p><p class="copy">© 2026 Layan AL-ajmi. All rights reserved.</p></footer>
 <script src="config.js"></script>
 <script>/* Cipher Sim — designed and built by Layan AL-ajmi. © 2026 Layan AL-ajmi. All rights reserved. */
 /* Cipher Sim — © 2026 Layan AL-ajmi. All rights reserved. */
